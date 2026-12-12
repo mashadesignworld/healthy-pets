@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* ---------- Design tokens ---------- */
+@theme inline {
+  /* Palette sampled from the Healthy Pets logo */
+  --color-brand: #0a692f;      /* logo deep green */
+  --color-brand-700: #085526;
+  --color-brand-950: #05301a;
+  --color-accent: #63bb43;     /* logo leaf green */
+  --color-accent-300: #86cf6b;
+  --color-accent-700: #3b8a26;
+  --color-mint: #d3edc4;       /* pale leaf tint for text on dark */
+  --color-soft: #f3f8f1;
+  --color-ink: #17261c;
+  --color-muted: #536658;
+  --color-line: #dce7d8;
+  --color-whatsapp: #128a50;
+  --color-whatsapp-700: #0e6f40;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-caveat), "Brush Script MT", cursive;
+
+  --shadow-card: 0 2px 6px rgb(9 45 82 / 0.05), 0 8px 24px rgb(9 45 82 / 0.07);
+  --shadow-lift: 0 4px 10px rgb(9 45 82 / 0.08), 0 14px 32px rgb(9 45 82 / 0.12);
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  .dark-surface :focus-visible {
+    outline-color: var(--color-mint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hero photo: fades into the background instead of ending at a hard edge */
+@media (min-width: 768px) {
+  .hero-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.55) 22%, #000 48%);
+    mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.55) 22%, #000 48%);
+  }
+}
+.hero-fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
