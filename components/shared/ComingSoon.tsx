@@ -10,7 +10,7 @@ export function ComingSoon({ title, description, phase }: { title: string; descr
       <Container className="max-w-2xl text-center">
         <h1 className="text-3xl font-bold text-brand sm:text-4xl">{title}</h1>
         <p className="mt-4 text-lg text-muted">{description}</p>
-        <p className="mt-2 text-sm text-muted">This page is built in {phase}.</p>
+        <p className="mt-2 text-sm text-muted"></p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link href="/" className={buttonStyles({ variant: "brand" })}>
             Back to home

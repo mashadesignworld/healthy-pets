@@ -13,7 +13,7 @@ export const mainNav: NavItem[] = [
       { label: "All Dogs", href: "/dogs", description: "Browse available dogs" },
       { label: "Puppies", href: "/dogs?age=puppy", description: "Young companions" },
       { label: "Adult Dogs", href: "/dogs?age=adult" },
-      { label: "Adoption", href: "/dogs?category=adoption", description: "Give a dog a home" },
+      { label: "Adoption", href: "/dogs?type=adoption", description: "Give a dog a home" },
     ],
   },
   {

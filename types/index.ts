@@ -6,6 +6,7 @@ export type Availability = "in_stock" | "low_stock" | "out_of_stock" | "on_reque
 
 export type SampleProduct = {
   id: string;
+  slug: string;
   name: string;
   brand: string;
   category: string;

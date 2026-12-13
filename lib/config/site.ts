@@ -38,7 +38,7 @@ export const siteConfig = {
   },
 
   announcement: {
-    left: "Happy Dogs. Healthier Lives.",
+    left: "Happy Pets. Healthier Lives.",
     centre: "Quality Products | Professional Services | Trusted Care",
   },
 } as const;

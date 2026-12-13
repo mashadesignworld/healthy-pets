@@ -15,12 +15,13 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient();
-  // Stored in contact_enquiries (type = 'newsletter'); the table is created in the Phase 2 migration.
+  // Stored in contact_enquiries (type = 'newsletter'); created by the Phase 2 migrations.
   const { error } = await supabase
     .from("contact_enquiries")
     .insert({ type: "newsletter", email: parsed.data.email, message: "Newsletter subscription" });
 
-  if (error) {
+  // 23505 = already subscribed. Treat as success so we never reveal who is on the list.
+  if (error && error.code !== "23505") {
     return NextResponse.json({ error: "We couldn’t save your sign-up. Please try again." }, { status: 500 });
   }
   return NextResponse.json({ ok: true });

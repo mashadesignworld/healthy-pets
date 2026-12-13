@@ -57,3 +57,7 @@ Homepage text and sample data live in `lib/data/home.ts`. All sample products, d
 - Product photos: the product cards currently show the label artwork from Products.pdf (`public/images/products/*.jpg`). Replace each file with a real product photo (same filename) when available.
 - Prices are not set; cards show "Price on request". Add them in `lib/data/home.ts` until Phase 3 moves products to the database.
 - Verify the social links in `lib/config/site.ts` (they were built from the @healthypets handle).
+
+## Phase 2: Database
+The Supabase database (tables, security rules, image storage, seed data) lives in `supabase/`. Follow `supabase/README.md`.
+Helpers: `types/database.ts` (row types), `lib/supabase/storage.ts` (bucket names, image URLs, upload paths).

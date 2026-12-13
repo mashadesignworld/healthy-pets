@@ -8,6 +8,9 @@ import { WhyChooseUs } from "@/components/homepage/WhyChooseUs";
 import { Testimonials } from "@/components/homepage/Testimonials";
 import { BlogTeasers } from "@/components/homepage/BlogTeasers";
 
+/** Re-fetch products and dogs from the database at most once a minute. */
+export const revalidate = 60;
+
 export default function HomePage() {
   return (
     <>

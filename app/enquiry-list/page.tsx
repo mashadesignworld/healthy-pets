@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shared/ComingSoon";
+import { Container } from "@/components/shared/Container";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EnquiryListView } from "@/components/enquiry/EnquiryListView";
 
-export const metadata: Metadata = { title: "Enquiry List" };
+export const metadata: Metadata = { title: "Enquiry List", robots: { index: false } };
 
-export default function Page() {
-  return <ComingSoon title="Enquiry List" description="Review the items you want to ask about and send them on WhatsApp." phase="Phase 3" />;
+export default function EnquiryListPage() {
+  return (
+    <>
+      <PageHeader title="Your enquiry list" intro="Review what you are interested in, then send it to us on WhatsApp." crumbs={[{ label: "Enquiry list" }]} />
+      <Container className="py-8 sm:py-10"><EnquiryListView /></Container>
+    </>
+  );
 }

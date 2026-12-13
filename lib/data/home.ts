@@ -31,16 +31,16 @@ export const categories: {
 
 /** Real product range from the Healthy Pets labels. Prices and availability are not set yet; photos are the label artwork until product photos are added. */
 export const sampleProducts: SampleProduct[] = [
-  { id: "p1", name: "Chicken Feet", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-feet.jpg", icon: "bone", availability: "on_request" },
-  { id: "p2", name: "Chicken Head", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-head.jpg", icon: "bone", availability: "on_request" },
-  { id: "p3", name: "Chicken Liver", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-liver.jpg", icon: "bone", availability: "on_request" },
-  { id: "p4", name: "Chicken & Pumpkin Treats", brand: "Healthy Pets", category: "Treats", price: null, image: "/images/products/chicken-pumpkin-treats.jpg", icon: "bone", availability: "on_request" },
-  { id: "p5", name: "Chicken & Carrot Treats", brand: "Healthy Pets", category: "Treats", price: null, image: "/images/products/chicken-carrot-treats.jpg", icon: "bone", availability: "on_request" },
-  { id: "p6", name: "Goat Kapuras", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/goat-kapuras.jpg", icon: "bone", availability: "on_request" },
-  { id: "p7", name: "Meat On Bone", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/meat-on-bone.jpg", icon: "bone", availability: "on_request" },
-  { id: "p8", name: "Chicken Chunks", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-chunks.jpg", icon: "bone", availability: "on_request" },
-  { id: "p9", name: "Bone Meal", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/bone-meal.jpg", icon: "bone", availability: "on_request" },
-  { id: "p10", name: "Minced Meat", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/minced-meat.jpg", icon: "bone", availability: "on_request" },
+  { id: "p1", slug: "chicken-feet", name: "Chicken Feet", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-feet.jpg", icon: "bone", availability: "on_request" },
+  { id: "p2", slug: "chicken-head", name: "Chicken Head", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-head.jpg", icon: "bone", availability: "on_request" },
+  { id: "p3", slug: "chicken-liver", name: "Chicken Liver", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-liver.jpg", icon: "bone", availability: "on_request" },
+  { id: "p4", slug: "chicken-pumpkin-treats", name: "Chicken & Pumpkin Treats", brand: "Healthy Pets", category: "Treats", price: null, image: "/images/products/chicken-pumpkin-treats.jpg", icon: "bone", availability: "on_request" },
+  { id: "p5", slug: "chicken-carrot-treats", name: "Chicken & Carrot Treats", brand: "Healthy Pets", category: "Treats", price: null, image: "/images/products/chicken-carrot-treats.jpg", icon: "bone", availability: "on_request" },
+  { id: "p6", slug: "goat-kapuras", name: "Goat Kapuras", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/goat-kapuras.jpg", icon: "bone", availability: "on_request" },
+  { id: "p7", slug: "meat-on-bone", name: "Meat On Bone", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/meat-on-bone.jpg", icon: "bone", availability: "on_request" },
+  { id: "p8", slug: "chicken-chunks", name: "Chicken Chunks", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/chicken-chunks.jpg", icon: "bone", availability: "on_request" },
+  { id: "p9", slug: "bone-meal", name: "Bone Meal", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/bone-meal.jpg", icon: "bone", availability: "on_request" },
+  { id: "p10", slug: "minced-meat", name: "Minced Meat", brand: "Healthy Pets", category: "Raw Food", price: null, image: "/images/products/minced-meat.jpg", icon: "bone", availability: "on_request" },
 ];
 
 export const sampleDogs: SampleDog[] = [

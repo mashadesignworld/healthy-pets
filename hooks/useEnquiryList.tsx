@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 export type EnquiryItem = { id: string; name: string; kind: "product" | "dog" | "service"; quantity: number };
 
 type EnquiryContextValue = {
+  /** false until the saved list has been read from this device (avoids a flash of an empty list). */
+  ready: boolean;
   items: EnquiryItem[];
   count: number;
   add: (item: Omit<EnquiryItem, "quantity">, quantity?: number) => void;
@@ -56,8 +58,8 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo(
-    () => ({ items, count: items.reduce((n, i) => n + i.quantity, 0), add, remove, setQuantity, clear }),
-    [items, add, remove, setQuantity, clear],
+    () => ({ ready: loaded, items, count: items.reduce((n, i) => n + i.quantity, 0), add, remove, setQuantity, clear }),
+    [loaded, items, add, remove, setQuantity, clear],
   );
 
   return <EnquiryContext.Provider value={value}>{children}</EnquiryContext.Provider>;
