@@ -1,10 +1,12 @@
+import { getSiteSettings } from "@/lib/data/settings";
 import { buildWhatsAppUrl, messages } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "./icons";
 
-export function FloatingWhatsApp() {
+export async function FloatingWhatsApp() {
+  const { whatsappNumber } = await getSiteSettings();
   return (
     <a
-      href={buildWhatsAppUrl(messages.general())}
+      href={buildWhatsAppUrl(messages.general(), whatsappNumber)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"

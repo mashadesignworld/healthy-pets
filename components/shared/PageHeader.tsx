@@ -4,7 +4,7 @@ import { Container } from "./Container";
 
 export type Crumb = { label: string; href?: string };
 
-export function PageHeader({ title, intro, crumbs = [] }: { title: string; intro?: string; crumbs?: Crumb[] }) {
+export function PageHeader({ title, intro, crumbs = [], children }: { title: string; intro?: string; crumbs?: Crumb[]; children?: React.ReactNode }) {
   return (
     <section className="dark-surface bg-gradient-to-br from-brand-950 via-brand-700 to-brand text-white">
       <Container className="py-10 sm:py-12">
@@ -25,6 +25,7 @@ export function PageHeader({ title, intro, crumbs = [] }: { title: string; intro
         )}
         <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
         {intro && <p className="mt-2 max-w-2xl text-lg text-white/85">{intro}</p>}
+        {children && <div className="mt-5 flex flex-wrap gap-3">{children}</div>}
       </Container>
     </section>
   );

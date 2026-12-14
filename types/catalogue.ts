@@ -31,3 +31,15 @@ export type CardDog = {
 };
 
 export type GalleryImage = { url: string; alt: string };
+
+export type CardPost = {
+  id: string;
+  slug?: string;           // undefined for sample posts (no article page)
+  title: string;
+  excerpt: string | null;
+  category: { name: string; slug: string } | null;
+  imageUrl?: string;
+  imageAlt?: string;
+  publishedAt?: string;
+  authorName?: string | null;
+};

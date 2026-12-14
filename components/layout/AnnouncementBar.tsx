@@ -1,10 +1,12 @@
 import { ArrowRight, PawPrint, Truck } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
+import { getSiteSettings } from "@/lib/data/settings";
 import { buildWhatsAppUrl, messages } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/shared/icons";
 import { Container } from "@/components/shared/Container";
 
-export function AnnouncementBar() {
+export async function AnnouncementBar() {
+  const { whatsappNumber } = await getSiteSettings();
   return (
     <div className="dark-surface bg-brand text-xs text-white sm:text-[13px]">
       <Container className="flex h-9 items-center justify-between gap-4">
@@ -17,7 +19,7 @@ export function AnnouncementBar() {
           {siteConfig.announcement.centre}
         </p>
         <a
-          href={buildWhatsAppUrl(messages.general())}
+          href={buildWhatsAppUrl(messages.general(), whatsappNumber)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex shrink-0 items-center gap-2 font-medium hover:text-mint"

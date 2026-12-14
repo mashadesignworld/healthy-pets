@@ -76,6 +76,7 @@ export const blogCategories = [
   { label: "Grooming Tips", slug: "dog-grooming" },
   { label: "Dog Training", slug: "dog-training" },
   { label: "Breed Information", slug: "dog-breeds" },
+  { label: "Dog Health", slug: "general-dog-health" },
 ];
 
 export const samplePosts: SamplePost[] = [
