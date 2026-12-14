@@ -11,10 +11,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isSupabaseConfigured()) return entries;
   try {
     const sb = createPublicClient();
-    const [products, dogs] = await Promise.all([
+    const [products, dogs, posts] = await Promise.all([
       sb.from("products").select("slug, updated_at").eq("is_published", true),
       sb.from("dogs").select("slug, updated_at").eq("is_published", true),
+      sb.from("blog_posts").select("slug, updated_at").eq("status", "published"),
     ]);
+    for (const p of (posts.data ?? []) as { slug: string; updated_at: string }[])
+      entries.push({ url: `${base}/blog/${p.slug}`, lastModified: p.updated_at, changeFrequency: "monthly", priority: 0.5 });
     for (const p of (products.data ?? []) as { slug: string; updated_at: string }[])
       entries.push({ url: `${base}/shop/${p.slug}`, lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.6 });
     for (const d of (dogs.data ?? []) as { slug: string; updated_at: string }[])

@@ -2,9 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, Poppins } from "next/font/google";
 import { siteConfig } from "@/lib/config/site";
 import { EnquiryProvider } from "@/hooks/useEnquiryList";
+import { getSiteSettings } from "@/lib/data/settings";
+import { SiteSettingsProvider } from "@/components/providers/SiteSettingsProvider";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { FloatingWhatsApp } from "@/components/shared/FloatingWhatsApp";
 import "./globals.css";
 
@@ -27,7 +30,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0A692F" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** Business details (phone, WhatsApp number...) are re-read from the database at most once a minute. */
+export const revalidate = 60;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSiteSettings();
   return (
     <html lang="en" className={`${inter.variable} ${poppins.variable} ${caveat.variable}`}>
       <body className="min-h-screen">
@@ -37,13 +44,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <EnquiryProvider>
-          <AnnouncementBar />
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
-          <FloatingWhatsApp />
-        </EnquiryProvider>
+        <SiteSettingsProvider settings={settings}>
+          <EnquiryProvider>
+            <SiteChrome
+              top={<><AnnouncementBar /><Header /></>}
+              bottom={<><Footer /><FloatingWhatsApp /></>}
+            >
+              {children}
+            </SiteChrome>
+          </EnquiryProvider>
+        </SiteSettingsProvider>
       </body>
     </html>
   );
