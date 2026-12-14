@@ -29,10 +29,10 @@ export function SelectInput({ name, error, children, ...props }: React.SelectHTM
   return <select id={name} name={name} aria-invalid={Boolean(error)} className={cn(inputClass, props.className)} {...props}>{children}</select>;
 }
 
-export function Check({ name, label, hint, defaultChecked, disabled }: { name: string; label: string; hint?: string; defaultChecked?: boolean; disabled?: boolean }) {
+export function Check({ name, label, hint, defaultChecked, disabled, value }: { name: string; label: string; hint?: string; defaultChecked?: boolean; disabled?: boolean; value?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} disabled={disabled} className="mt-1 size-4 rounded border-line accent-[var(--color-brand)]" />
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} disabled={disabled} className="mt-1 size-4 rounded border-line accent-[var(--color-brand)]" />
       <span><span className="text-sm font-semibold text-ink">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
     </label>
   );

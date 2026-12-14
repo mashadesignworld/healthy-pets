@@ -37,8 +37,8 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         <fieldset className="sm:col-span-2">
           <legend className="mb-1.5 text-sm font-semibold text-brand">Suitable for</legend>
           <div className="flex gap-6">
-            <Check name="pet_types" label="Dogs" defaultChecked={(p?.pet_types ?? ["dog"]).includes("dog")} />
-            <Check name="pet_types" label="Cats" defaultChecked={(p?.pet_types ?? []).includes("cat")} />
+            <Check name="pet_types" value="dog" label="Dogs" defaultChecked={(p?.pet_types ?? ["dog"]).includes("dog")} />
+            <Check name="pet_types" value="cat" label="Cats" defaultChecked={(p?.pet_types ?? []).includes("cat")} />
           </div>
           {errors.pet_types && <p role="alert" className="mt-1 text-sm text-red-700">{errors.pet_types}</p>}
         </fieldset>

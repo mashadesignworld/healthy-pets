@@ -6,7 +6,8 @@ import { getStaff } from "@/lib/auth/session";
 import { AdminError, deleteProductRecord, deleteVariantRecord, saveProductRecord, saveVariantRecord } from "@/lib/admin/ops";
 import { isUuid } from "@/lib/admin/queries";
 import { bool, fieldErrors, firstError, intOrNull, numOrNull, text, type ActionState } from "@/lib/admin/form";
-import { parseSpecifications, productSchema, variantSchema } from "@/lib/validations/admin";
+import { variantSchema } from "@/lib/validations/admin";
+import { parseProductForm } from "@/lib/admin/parse";
 import { BUCKETS } from "@/lib/supabase/storage";
 
 const refreshPublic = (slug?: string) => {
@@ -20,18 +21,8 @@ export async function saveProductAction(formData: FormData): Promise<ActionState
   const id = text(formData, "id") || undefined;
   if (id && !isUuid(id)) return { error: "Invalid product." };
 
-  const specs = parseSpecifications(String(formData.get("specifications") ?? ""));
-  if (specs.error) return { error: specs.error, fieldErrors: { specifications: specs.error } };
-
-  const parsed = productSchema.safeParse({
-    name: text(formData, "name"), slug: text(formData, "slug"), sku: text(formData, "sku"), brand: text(formData, "brand"),
-    category_id: text(formData, "category_id"), pet_types: formData.getAll("pet_types").map(String).filter((v) => v === "dog" || v === "cat"),
-    short_description: text(formData, "short_description"), description: text(formData, "description"), specifications: specs.value,
-    storage_instructions: text(formData, "storage_instructions"), price_kes: numOrNull(formData, "price_kes"),
-    availability: text(formData, "availability"), stock_quantity: intOrNull(formData, "stock_quantity"),
-    is_featured: bool(formData, "is_featured"), is_published: bool(formData, "is_published"),
-  });
-  if (!parsed.success) { const fe = fieldErrors(parsed.error); return { error: firstError(fe), fieldErrors: fe }; }
+  const parsed = parseProductForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
 
   let saved: { id: string; slug: string };
   try {
