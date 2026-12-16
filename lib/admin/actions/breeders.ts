@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth/session";
 import { AdminError, deleteBreederRecord, saveBreederRecord } from "@/lib/admin/ops";
 import { isUuid } from "@/lib/admin/queries";
-import { bool, fieldErrors, firstError, text, type ActionState } from "@/lib/admin/form";
-import { breederSchema } from "@/lib/validations/admin";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseBreederForm } from "@/lib/admin/parse";
 
 export async function saveBreederAction(formData: FormData): Promise<ActionState> {
   const staff = await getStaff();
@@ -15,13 +15,8 @@ export async function saveBreederAction(formData: FormData): Promise<ActionState
   if (id && !isUuid(id)) return { error: "Invalid breeder." };
   const isAdmin = staff.role === "admin";
 
-  const parsed = breederSchema.safeParse({
-    name: text(formData, "name"), location: text(formData, "location"), description: text(formData, "description"), is_active: bool(formData, "is_active"),
-    phone: text(formData, "phone"), email: text(formData, "email"), address: text(formData, "address"), internal_notes: text(formData, "internal_notes"),
-    // Verification can only be set by an admin; for everyone else these are forced off and ignored.
-    is_verified: isAdmin && bool(formData, "is_verified"), verification_notes: isAdmin ? text(formData, "verification_notes") : "",
-  });
-  if (!parsed.success) { const fe = fieldErrors(parsed.error); return { error: firstError(fe), fieldErrors: fe }; }
+  const parsed = parseBreederForm(formData, isAdmin);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
 
   let saved: { id: string };
   try {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
 
-export type AdminNavItem = { label: string; href: string };
+export type AdminNavItem = { label: string; href: string; badge?: number; adminOnly?: boolean };
 
 export function AdminNav({ items, orientation }: { items: AdminNavItem[]; orientation: "vertical" | "horizontal" }) {
   const pathname = usePathname();
@@ -22,6 +22,7 @@ export function AdminNav({ items, orientation }: { items: AdminNavItem[]; orient
           )}
         >
           {i.label}
+          {i.badge ? <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${i.badge} new`}>{i.badge}</span> : null}
         </Link>
       ))}
     </nav>

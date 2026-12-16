@@ -41,3 +41,11 @@ export function defaultSettings(): SiteSettings {
     trainingGallery: [],
   };
 }
+
+/** "0723 914 651" / "+254 723 914 651" / "254723914651" -> "254723914651". Returns null if it does not look like a phone number. */
+export function toWhatsAppNumber(input: string): string | null {
+  let d = input.replace(/\D/g, "");
+  if (d.startsWith("0")) d = `254${d.slice(1)}`;
+  else if (d.length === 9 && /^[17]/.test(d)) d = `254${d}`;     // 723914651
+  return d.length >= 11 && d.length <= 15 ? d : null;
+}

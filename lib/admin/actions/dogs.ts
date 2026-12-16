@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth/session";
 import { AdminError, deleteDogRecord, saveDogRecord } from "@/lib/admin/ops";
 import { isUuid } from "@/lib/admin/queries";
-import { bool, fieldErrors, firstError, numOrNull, text, type ActionState } from "@/lib/admin/form";
-import { dogSchema } from "@/lib/validations/admin";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseDogForm } from "@/lib/admin/parse";
 import { BUCKETS } from "@/lib/supabase/storage";
 
 const refreshPublic = (slug?: string) => {
@@ -20,16 +20,8 @@ export async function saveDogAction(formData: FormData): Promise<ActionState> {
   const id = text(formData, "id") || undefined;
   if (id && !isUuid(id)) return { error: "Invalid dog." };
 
-  const parsed = dogSchema.safeParse({
-    name: text(formData, "name"), slug: text(formData, "slug"), breed: text(formData, "breed"), gender: text(formData, "gender"),
-    date_of_birth: text(formData, "date_of_birth"), listing_type: text(formData, "listing_type"), availability: text(formData, "availability"),
-    price_kes: numOrNull(formData, "price_kes"), location: text(formData, "location"), temperament: text(formData, "temperament"),
-    description: text(formData, "description"), vaccination_documented: bool(formData, "vaccination_documented"),
-    vaccination_details: text(formData, "vaccination_details"), health_check_documented: bool(formData, "health_check_documented"),
-    health_check_details: text(formData, "health_check_details"), breeder_id: text(formData, "breeder_id"),
-    is_featured: bool(formData, "is_featured"), is_published: bool(formData, "is_published"),
-  });
-  if (!parsed.success) { const fe = fieldErrors(parsed.error); return { error: firstError(fe), fieldErrors: fe }; }
+  const parsed = parseDogForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
 
   let saved: { id: string; slug: string };
   try {

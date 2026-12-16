@@ -15,7 +15,7 @@ export class AdminError extends Error {
 
 type DbError = { code?: string; message: string; details?: string | null };
 
-function fail(error: DbError, context: string): never {
+export function fail(error: DbError, context: string): never {
   const blob = `${error.message} ${error.details ?? ""}`;
   if (error.code === "23505") {
     if (/slug/i.test(blob)) throw new AdminError("That web address (slug) is already used. Choose a different one.", { slug: "Already used. Choose a different one." });
@@ -34,7 +34,7 @@ function fail(error: DbError, context: string): never {
 }
 
 /** Insert with the chosen slug; if the slug was auto-made from the name, try -2, -3... when it is taken. */
-async function insertWithSlug(
+export async function insertWithSlug(
   sb: SupabaseClient, table: string, base: string, autoSlug: boolean, payload: Record<string, unknown>, context: string,
 ): Promise<{ id: string; slug: string }> {
   for (let n = 1; n <= 8; n++) {

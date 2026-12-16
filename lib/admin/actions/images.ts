@@ -6,6 +6,7 @@ import { AdminError, deleteImageRecord, moveImage, registerImageRecord, setPrima
 import { isUuid } from "@/lib/admin/queries";
 import type { ActionState } from "@/lib/admin/form";
 import { BUCKETS } from "@/lib/supabase/storage";
+import { setSingleImage, SINGLE_IMAGE, type SingleImageKind } from "@/lib/admin/ops-content";
 
 const bucketFor = (entity: ImageEntity) => (entity === "dog" ? BUCKETS.dogs : BUCKETS.products);
 const refresh = (entity: ImageEntity) => { revalidatePath("/"); revalidatePath(entity === "dog" ? "/dogs" : "/shop"); };
@@ -53,4 +54,20 @@ export async function togglePublishedAction(table: string, id: string, value: bo
   if ((table !== "dogs" && table !== "products") || !isUuid(id)) return { error: "Invalid request." };
   const entity: ImageEntity = table === "dogs" ? "dog" : "product";
   return run((sb) => setPublished(sb, table, id, value), entity);
+}
+
+const SINGLE_PUBLIC_PAGES: Record<SingleImageKind, string[]> = { grooming: ["/grooming"], programme: ["/training"], trainer: ["/training", "/about"], post: ["/blog", "/"] };
+
+/** path = null removes the image. The previous file (if any) is deleted from storage. */
+export async function setSingleImageAction(kind: string, id: string, path: string | null): Promise<ActionState> {
+  if (!(kind in SINGLE_IMAGE) || !isUuid(id)) return { error: "Invalid request." };
+  const k = kind as SingleImageKind;
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  try {
+    const old = await setSingleImage(staff.supabase, k, id, path);
+    if (old) await staff.supabase.storage.from(SINGLE_IMAGE[k].bucket).remove([old]);
+  } catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  SINGLE_PUBLIC_PAGES[k].forEach((p) => revalidatePath(p));
+  return { ok: true };
 }

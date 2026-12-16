@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth/session";
 import { AdminError, deleteProductRecord, deleteVariantRecord, saveProductRecord, saveVariantRecord } from "@/lib/admin/ops";
 import { isUuid } from "@/lib/admin/queries";
-import { bool, fieldErrors, firstError, intOrNull, numOrNull, text, type ActionState } from "@/lib/admin/form";
-import { variantSchema } from "@/lib/validations/admin";
-import { parseProductForm } from "@/lib/admin/parse";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseProductForm, parseVariantForm } from "@/lib/admin/parse";
 import { BUCKETS } from "@/lib/supabase/storage";
 
 const refreshPublic = (slug?: string) => {
@@ -57,11 +56,8 @@ export async function saveVariantAction(formData: FormData): Promise<ActionState
   const productId = text(formData, "product_id"), variantId = text(formData, "variant_id") || undefined;
   if (!isUuid(productId) || (variantId && !isUuid(variantId))) return { error: "Invalid option." };
 
-  const parsed = variantSchema.safeParse({
-    name: text(formData, "name"), sku: text(formData, "sku"), price_kes: numOrNull(formData, "price_kes"),
-    availability: text(formData, "availability"), sort_order: Number(text(formData, "sort_order") || 0), is_active: bool(formData, "is_active"),
-  });
-  if (!parsed.success) { const fe = fieldErrors(parsed.error); return { error: firstError(fe), fieldErrors: fe }; }
+  const parsed = parseVariantForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
   try {
     await saveVariantRecord(staff.supabase, productId, parsed.data, variantId);
   } catch (e) {
