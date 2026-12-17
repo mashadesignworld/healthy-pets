@@ -1,0 +1,516 @@
+===== lib\admin\form.ts ===== 
+import type { ZodError } from "zod";
+
+export type ActionState = { ok?: boolean; message?: string; error?: string; fieldErrors?: Record<string, string> };
+
+export const text = (fd: FormData, key: string): string => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v.trim() : "";
+};
+export const bool = (fd: FormData, key: string): boolean => fd.get(key) === "on" || fd.get(key) === "true";
+/** "" -> null, number -> number, junk -> NaN (rejected by validation). */
+export const numOrNull = (fd: FormData, key: string): number | null => {
+  const t = text(fd, key);
+  if (!t) return null;
+  return Number(t);
+};
+export const intOrNull = (fd: FormData, key: string): number | null => {
+  const n = numOrNull(fd, key);
+  return n === null ? null : Number.isInteger(n) ? n : NaN;
+};
+
+export function fieldErrors(error: ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const k = String(issue.path[0] ?? "form");
+    if (!out[k]) out[k] = issue.message;
+  }
+  return out;
+}
+
+export const firstError = (errors: Record<string, string>) => Object.values(errors)[0] ?? "Please check the form.";
+===== lib\validations\admin.ts ===== 
+import { z } from "zod";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+const slug = z.string().trim().toLowerCase().max(120)
+  .refine((v) => v === "" || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v), "Use lowercase letters, numbers and hyphens only");
+const opt = (max: number, label = "Text") => z.string().trim().max(max, `${label} is too long (max ${max} characters)`).transform((v) => v || null);
+const price = z.number().nullable().refine((n) => n === null || (Number.isFinite(n) && n >= 0 && n < 100_000_000), "Enter a valid price (0 or more)");
+const uuidOrEmpty = z.string().trim().refine((v) => v === "" || /^[0-9a-f-]{36}$/i.test(v), "Invalid selection").transform((v) => v || null);
+
+export const dogSchema = z.object({
+  name: z.string().trim().min(1, "Enter the dog’s name").max(80, "Name is too long"),
+  slug,
+  breed: z.string().trim().min(1, "Enter the breed").max(80, "Breed is too long"),
+  gender: z.enum(["male", "female"], { message: "Choose male or female" }),
+  date_of_birth: z.string().refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), "Enter the date of birth")
+    .refine((v) => v <= today(), "Date of birth can’t be in the future")
+    .refine((v) => v > "1995-01-01", "Date of birth is too far in the past"),
+  listing_type: z.enum(["sale", "adoption"]),
+  availability: z.enum(["available", "reserved", "sold", "unavailable"]),
+  price_kes: price,
+  location: opt(160, "Location"),
+  temperament: opt(1000, "Temperament"),
+  description: opt(8000, "Description"),
+  vaccination_documented: z.boolean(),
+  vaccination_details: opt(2000, "Vaccination details"),
+  health_check_documented: z.boolean(),
+  health_check_details: opt(2000, "Health check details"),
+  breeder_id: uuidOrEmpty,
+  is_featured: z.boolean(),
+  is_published: z.boolean(),
+}).superRefine((d, ctx) => {
+  if (d.vaccination_documented && !d.vaccination_details)
+    ctx.addIssue({ code: "custom", path: ["vaccination_details"], message: "Describe the vaccination record (what, when, who). A dog is only shown as vaccinated when it is documented." });
+  if (d.health_check_documented && !d.health_check_details)
+    ctx.addIssue({ code: "custom", path: ["health_check_details"], message: "Describe the health check (what, when, who). It is only shown when documented." });
+});
+export type DogInput = z.infer<typeof dogSchema>;
+
+export const productSchema = z.object({
+  name: z.string().trim().min(1, "Enter the product name").max(160, "Name is too long"),
+  slug,
+  sku: opt(60, "SKU"),
+  brand: opt(80, "Brand"),
+  category_id: uuidOrEmpty,
+  pet_types: z.array(z.enum(["dog", "cat"])).min(1, "Choose at least one: dog or cat"),
+  short_description: opt(300, "Short description"),
+  description: opt(8000, "Description"),
+  specifications: z.record(z.string(), z.string()),
+  storage_instructions: opt(300, "Storage instructions"),
+  price_kes: price,
+  availability: z.enum(["in_stock", "low_stock", "out_of_stock", "on_request"]),
+  stock_quantity: z.number().nullable().refine((n) => n === null || (Number.isInteger(n) && n >= 0), "Enter a whole number (0 or more)"),
+  is_featured: z.boolean(),
+  is_published: z.boolean(),
+});
+export type ProductInput = z.infer<typeof productSchema>;
+
+export const variantSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name, e.g. 1kg").max(80),
+  sku: opt(60, "SKU"),
+  price_kes: price,
+  availability: z.enum(["in_stock", "low_stock", "out_of_stock", "on_request"]),
+  sort_order: z.number().refine((n) => Number.isInteger(n) && n >= 0 && n < 1000, "Use a whole number"),
+  is_active: z.boolean(),
+});
+export type VariantInput = z.infer<typeof variantSchema>;
+
+export const breederSchema = z.object({
+  name: z.string().trim().min(1, "Enter the breeder’s name").max(120),
+  location: opt(160, "Location"),
+  description: opt(4000, "Description"),
+  is_active: z.boolean(),
+  phone: opt(40, "Phone"),
+  email: z.string().trim().max(254).refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid email").transform((v) => v || null),
+  address: opt(500, "Address"),
+  internal_notes: opt(4000, "Internal notes"),
+  is_verified: z.boolean(),
+  verification_notes: opt(4000, "Verification notes"),
+}).superRefine((b, ctx) => {
+  if (b.is_verified && !b.verification_notes)
+    ctx.addIssue({ code: "custom", path: ["verification_notes"], message: "Write what was checked, when and how. A breeder can only be verified with notes." });
+});
+export type BreederInput = z.infer<typeof breederSchema>;
+
+/** "Made in: Kenya" per line -> { "Made in": "Kenya" } */
+export function parseSpecifications(input: string): { value: Record<string, string>; error?: string } {
+  const value: Record<string, string> = {};
+  const lines = input.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 30) return { value, error: "Use at most 30 detail lines." };
+  for (const line of lines) {
+    const i = line.indexOf(":");
+    if (i < 1 || i === line.length - 1) return { value, error: `Write each detail as “Name: Value”. Check this line: ${line.slice(0, 40)}` };
+    const k = line.slice(0, i).trim(), v = line.slice(i + 1).trim();
+    if (k.length > 60 || v.length > 200) return { value, error: "A detail line is too long." };
+    value[k] = v;
+  }
+  return { value };
+}
+
+export const specsToText = (specs: Record<string, unknown> | null | undefined) =>
+  Object.entries(specs ?? {}).map(([k, v]) => `${k}: ${String(v)}`).join("\n");
+===== lib\validations\admin-content.ts ===== 
+import { z } from "zod";
+
+const slug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(120)
+  .refine(
+    (v) => v === "" || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v),
+    "Use lowercase letters, numbers and hyphens only"
+  );
+
+const opt = (max: number, label = "Text") =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} is too long (max ${max} characters)`)
+    .transform((v) => v || null);
+
+const uuidOrEmpty = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^[0-9a-f-]{36}$/i.test(v), "Invalid selection")
+  .transform((v) => v || null);
+
+export const blogPostSchema = z.object({
+  title: z.string().trim().min(1, "Enter the article title").max(200, "Title is too long"),
+  slug,
+  excerpt: opt(500, "Excerpt"),
+  content: z.string().trim().min(1, "Enter article content").max(50000, "Content is too long"),
+  category_id: uuidOrEmpty,
+  status: z.enum(["draft", "published"], { message: "Choose draft or published" }),
+  publish_date: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use YYYY-MM-DD format")
+    .transform((v) => v || undefined)
+    .optional(),
+});
+export type BlogPostInput = z.infer<typeof blogPostSchema>;
+
+export const blogCategorySchema = z.object({
+  name: z.string().trim().min(1, "Enter the category name").max(120, "Name is too long"),
+  slug,
+  description: opt(500, "Description"),
+});
+export type BlogCategoryInput = z.infer<typeof blogCategorySchema>;
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(1, "Enter the category name").max(120, "Name is too long"),
+  slug,
+  description: opt(500, "Description"),
+  parent_id: uuidOrEmpty,
+});
+export type CategoryInput = z.infer<typeof categorySchema>;
+
+export const groomingSchema = z.object({
+  name: z.string().trim().min(1, "Enter the service name").max(120, "Name is too long"),
+  slug,
+  description: opt(4000, "Description"),
+  is_active: z.boolean(),
+});
+export type GroomingInput = z.infer<typeof groomingSchema>;
+
+export const programmeSchema = z.object({
+  name: z.string().trim().min(1, "Enter the programme name").max(120, "Name is too long"),
+  slug,
+  description: opt(4000, "Description"),
+  is_active: z.boolean(),
+});
+export type ProgrammeInput = z.infer<typeof programmeSchema>;
+
+export const trainerSchema = z.object({
+  name: z.string().trim().min(1, "Enter the trainer’s name").max(120, "Name is too long"),
+  role: opt(120, "Role"),
+  bio: opt(4000, "Bio"),
+  is_active: z.boolean(),
+});
+export type TrainerInput = z.infer<typeof trainerSchema>;
+
+export const settingsSchema = z.object({
+  whatsapp_number: opt(40, "WhatsApp number"),
+  phone: opt(40, "Phone"),
+  email: opt(254, "Email"),
+  address: opt(300, "Address"),
+  hours: z.array(
+    z.object({
+      days: z.string().trim().min(1).max(80),
+      time: z.string().trim().min(1).max(80),
+    })
+  ),
+  facebook: z.string().trim().max(300),
+  instagram: z.string().trim().max(300),
+  tiktok: z.string().trim().max(300),
+  youtube: z.string().trim().max(300),
+});
+export type SettingsInput = z.infer<typeof settingsSchema>;===== lib\admin\actions\dogs.ts ===== 
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getStaff } from "@/lib/auth/session";
+import { AdminError, deleteDogRecord, saveDogRecord } from "@/lib/admin/ops";
+import { isUuid } from "@/lib/admin/queries";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseDogForm } from "@/lib/admin/parse";
+import { BUCKETS } from "@/lib/supabase/storage";
+
+const refreshPublic = (slug?: string) => {
+  revalidatePath("/"); revalidatePath("/dogs"); revalidatePath("/sitemap.xml");
+  if (slug) revalidatePath(`/dogs/${slug}`);
+};
+
+export async function saveDogAction(formData: FormData): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  const id = text(formData, "id") || undefined;
+  if (id && !isUuid(id)) return { error: "Invalid dog." };
+
+  const parsed = parseDogForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+
+  let saved: { id: string; slug: string };
+  try {
+    saved = await saveDogRecord(staff.supabase, parsed.data, id);
+  } catch (e) {
+    if (e instanceof AdminError) return { error: e.message, fieldErrors: e.fieldErrors };
+    throw e;
+  }
+  refreshPublic(saved.slug);
+  if (!id) redirect(`/admin/dogs/${saved.id}?created=1`);
+  return { ok: true, message: "Dog saved." };
+}
+
+export async function deleteDogAction(id: string): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  if (!isUuid(id)) return { error: "Invalid dog." };
+  try {
+    const paths = await deleteDogRecord(staff.supabase, id);
+    if (paths.length) await staff.supabase.storage.from(BUCKETS.dogs).remove(paths);
+  } catch (e) {
+    if (e instanceof AdminError) return { error: e.message };
+    throw e;
+  }
+  refreshPublic();
+  redirect("/admin/dogs?deleted=1");
+}
+===== lib\admin\actions\services.ts ===== 
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getStaff } from "@/lib/auth/session";
+import { AdminError } from "@/lib/admin/ops";
+import { deleteGroomingRecord, deleteProgrammeRecord, deleteTrainerRecord, saveGroomingRecord, saveProgrammeRecord, saveTrainerRecord, SINGLE_IMAGE } from "@/lib/admin/ops-content";
+import { isUuid } from "@/lib/admin/queries";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseGroomingForm, parseProgrammeForm, parseTrainerForm } from "@/lib/admin/parse";
+
+const NO_SESSION = { error: "Your session has expired. Please sign in again." } as const;
+const refresh = () => { revalidatePath("/grooming"); revalidatePath("/training"); revalidatePath("/about"); };
+
+async function guard<T>(fn: () => Promise<T>): Promise<{ value: T } | ActionState> {
+  try { return { value: await fn() }; }
+  catch (e) { if (e instanceof AdminError) return { error: e.message, fieldErrors: e.fieldErrors }; throw e; }
+}
+
+/* ---------------- grooming ---------------- */
+export async function saveGroomingAction(fd: FormData): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION;
+  const id = text(fd, "id") || undefined; if (id && !isUuid(id)) return { error: "Invalid service." };
+  const parsed = parseGroomingForm(fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const r = await guard(() => saveGroomingRecord(staff.supabase, parsed.data, id)); if (!("value" in r)) return r;
+  refresh();
+  if (!id) redirect(`/admin/grooming/${r.value.id}?created=1`);
+  return { ok: true, message: "Service saved." };
+}
+export async function deleteGroomingAction(id: string): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION; if (!isUuid(id)) return { error: "Invalid service." };
+  const { data } = await staff.supabase.from("grooming_services").select("image_path").eq("id", id).maybeSingle();
+  const r = await guard(() => deleteGroomingRecord(staff.supabase, id)); if (!("value" in r)) return r;
+  if (data?.image_path) await staff.supabase.storage.from(SINGLE_IMAGE.grooming.bucket).remove([data.image_path]);
+  refresh(); redirect("/admin/grooming?deleted=1");
+}
+
+/* ---------------- training ---------------- */
+export async function saveProgrammeAction(fd: FormData): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION;
+  const id = text(fd, "id") || undefined; if (id && !isUuid(id)) return { error: "Invalid programme." };
+  const parsed = parseProgrammeForm(fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const r = await guard(() => saveProgrammeRecord(staff.supabase, parsed.data, id)); if (!("value" in r)) return r;
+  refresh();
+  if (!id) redirect(`/admin/training/${r.value.id}?created=1`);
+  return { ok: true, message: "Programme saved." };
+}
+export async function deleteProgrammeAction(id: string): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION; if (!isUuid(id)) return { error: "Invalid programme." };
+  const { data } = await staff.supabase.from("training_programmes").select("image_path").eq("id", id).maybeSingle();
+  const r = await guard(() => deleteProgrammeRecord(staff.supabase, id)); if (!("value" in r)) return r;
+  if (data?.image_path) await staff.supabase.storage.from(SINGLE_IMAGE.programme.bucket).remove([data.image_path]);
+  refresh(); redirect("/admin/training?deleted=1");
+}
+
+/* ---------------- trainers ---------------- */
+export async function saveTrainerAction(fd: FormData): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION;
+  const id = text(fd, "id") || undefined; if (id && !isUuid(id)) return { error: "Invalid person." };
+  const parsed = parseTrainerForm(fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const r = await guard(() => saveTrainerRecord(staff.supabase, parsed.data, id)); if (!("value" in r)) return r;
+  refresh();
+  if (!id) redirect(`/admin/trainers/${r.value.id}?created=1`);
+  return { ok: true, message: "Saved." };
+}
+export async function deleteTrainerAction(id: string): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION; if (!isUuid(id)) return { error: "Invalid person." };
+  const { data } = await staff.supabase.from("trainers").select("photo_path").eq("id", id).maybeSingle();
+  const r = await guard(() => deleteTrainerRecord(staff.supabase, id)); if (!("value" in r)) return r;
+  if (data?.photo_path) await staff.supabase.storage.from(SINGLE_IMAGE.trainer.bucket).remove([data.photo_path]);
+  refresh(); redirect("/admin/trainers?deleted=1");
+}
+===== lib\admin\actions\settings.ts ===== 
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getStaff } from "@/lib/auth/session";
+import { AdminError } from "@/lib/admin/ops";
+import { addGalleryEntry, removeGalleryEntry, saveSettingsRecord, setUserRole, updateUserName } from "@/lib/admin/ops-content";
+import { isUuid } from "@/lib/admin/queries";
+import type { ActionState } from "@/lib/admin/form";
+import { parseSettingsForm } from "@/lib/admin/parse";
+import { BUCKETS } from "@/lib/supabase/storage";
+
+const NO_SESSION = { error: "Your session has expired. Please sign in again." } as const;
+const NOT_ADMIN = { error: "Only an administrator can do that." } as const;
+
+async function admin() { const s = await getStaff(); return s?.role === "admin" ? s : null; }
+
+export async function saveSettingsAction(fd: FormData): Promise<ActionState> {
+  const staff = await getStaff(); if (!staff) return NO_SESSION; if (staff.role !== "admin") return NOT_ADMIN;
+  const parsed = parseSettingsForm(fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  try { await saveSettingsRecord(staff.supabase, parsed.data); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/", "layout");            // the footer, WhatsApp buttons and contact page read these
+  return { ok: true, message: "Settings saved. The website updates within a minute." };
+}
+
+export async function addGroomingPairAction(before: string, after: string, caption: string): Promise<ActionState> {
+  const staff = await admin(); if (!staff) return (await getStaff()) ? NOT_ADMIN : NO_SESSION;
+  try { await addGalleryEntry(staff.supabase, "grooming_gallery", { before, after, caption }); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/grooming"); revalidatePath("/admin/settings");
+  return { ok: true };
+}
+
+export async function addTrainingPhotoAction(path: string, caption: string): Promise<ActionState> {
+  const staff = await admin(); if (!staff) return (await getStaff()) ? NOT_ADMIN : NO_SESSION;
+  try { await addGalleryEntry(staff.supabase, "training_gallery", { path, caption }); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/training"); revalidatePath("/admin/settings");
+  return { ok: true };
+}
+
+export async function removeGalleryItemAction(kind: string, index: number): Promise<ActionState> {
+  const staff = await admin(); if (!staff) return (await getStaff()) ? NOT_ADMIN : NO_SESSION;
+  if (kind !== "grooming_gallery" && kind !== "training_gallery") return { error: "Invalid request." };
+  try {
+    const paths = await removeGalleryEntry(staff.supabase, kind, index);
+    if (paths.length) await staff.supabase.storage.from(BUCKETS.site).remove(paths);
+  } catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/grooming"); revalidatePath("/training"); revalidatePath("/admin/settings");
+  return { ok: true };
+}
+
+export async function setUserRoleAction(targetId: string, role: string): Promise<ActionState> {
+  const staff = await admin(); if (!staff) return (await getStaff()) ? NOT_ADMIN : NO_SESSION;
+  if (!isUuid(targetId) || !["customer", "editor", "admin"].includes(role)) return { error: "Invalid request." };
+  try { await setUserRole(staff.supabase, staff.userId, targetId, role as "customer" | "editor" | "admin"); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/admin/users");
+  return { ok: true };
+}
+
+export async function renameUserAction(targetId: string, fullName: string): Promise<ActionState> {
+  const staff = await admin(); if (!staff) return (await getStaff()) ? NOT_ADMIN : NO_SESSION;
+  if (!isUuid(targetId)) return { error: "Invalid request." };
+  try { await updateUserName(staff.supabase, targetId, fullName); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  revalidatePath("/admin/users");
+  return { ok: true };
+}
+===== lib\admin\actions\products.ts ===== 
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getStaff } from "@/lib/auth/session";
+import { AdminError, deleteProductRecord, deleteVariantRecord, saveProductRecord, saveVariantRecord } from "@/lib/admin/ops";
+import { isUuid } from "@/lib/admin/queries";
+import { text, type ActionState } from "@/lib/admin/form";
+import { parseProductForm, parseVariantForm } from "@/lib/admin/parse";
+import { BUCKETS } from "@/lib/supabase/storage";
+
+const refreshPublic = (slug?: string) => {
+  revalidatePath("/"); revalidatePath("/shop"); revalidatePath("/dog-food"); revalidatePath("/sitemap.xml");
+  if (slug) revalidatePath(`/shop/${slug}`);
+};
+
+export async function saveProductAction(formData: FormData): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  const id = text(formData, "id") || undefined;
+  if (id && !isUuid(id)) return { error: "Invalid product." };
+
+  const parsed = parseProductForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+
+  let saved: { id: string; slug: string };
+  try {
+    saved = await saveProductRecord(staff.supabase, parsed.data, id);
+  } catch (e) {
+    if (e instanceof AdminError) return { error: e.message, fieldErrors: e.fieldErrors };
+    throw e;
+  }
+  refreshPublic(saved.slug);
+  if (!id) redirect(`/admin/products/${saved.id}?created=1`);
+  return { ok: true, message: "Product saved." };
+}
+
+export async function deleteProductAction(id: string): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  if (!isUuid(id)) return { error: "Invalid product." };
+  try {
+    const paths = await deleteProductRecord(staff.supabase, id);
+    if (paths.length) await staff.supabase.storage.from(BUCKETS.products).remove(paths);
+  } catch (e) {
+    if (e instanceof AdminError) return { error: e.message };
+    throw e;
+  }
+  refreshPublic();
+  redirect("/admin/products?deleted=1");
+}
+
+export async function saveVariantAction(formData: FormData): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  const productId = text(formData, "product_id"), variantId = text(formData, "variant_id") || undefined;
+  if (!isUuid(productId) || (variantId && !isUuid(variantId))) return { error: "Invalid option." };
+
+  const parsed = parseVariantForm(formData);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  try {
+    await saveVariantRecord(staff.supabase, productId, parsed.data, variantId);
+  } catch (e) {
+    if (e instanceof AdminError) return { error: e.message, fieldErrors: e.fieldErrors };
+    throw e;
+  }
+  refreshPublic();
+  revalidatePath(`/admin/products/${productId}`);
+  return { ok: true, message: variantId ? "Option saved." : "Option added." };
+}
+
+export async function deleteVariantAction(productId: string, variantId: string): Promise<ActionState> {
+  const staff = await getStaff();
+  if (!staff) return { error: "Your session has expired. Please sign in again." };
+  if (!isUuid(productId) || !isUuid(variantId)) return { error: "Invalid option." };
+  try { await deleteVariantRecord(staff.supabase, productId, variantId); }
+  catch (e) { if (e instanceof AdminError) return { error: e.message }; throw e; }
+  refreshPublic();
+  revalidatePath(`/admin/products/${productId}`);
+  return { ok: true };
+}
+admin-content.ts
+admin.ts
+contact.ts
+newsletter.ts
